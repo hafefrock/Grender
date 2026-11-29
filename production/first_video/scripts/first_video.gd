@@ -34,10 +34,10 @@ func _build_world() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.055, 0.22, 0.48)
-	sky_material.sky_horizon_color = Color(0.48, 0.72, 0.91)
-	sky_material.ground_bottom_color = Color(0.10, 0.19, 0.20)
-	sky_material.ground_horizon_color = Color(0.48, 0.66, 0.63)
+	sky_material.sky_top_color = Color(0.035, 0.075, 0.16)
+	sky_material.sky_horizon_color = Color(0.92, 0.48, 0.27)
+	sky_material.ground_bottom_color = Color(0.055, 0.065, 0.075)
+	sky_material.ground_horizon_color = Color(0.48, 0.29, 0.24)
 	sky_material.sun_angle_max = 18.0
 	sky.sky_material = sky_material
 	env.background_mode = Environment.BG_SKY
@@ -58,8 +58,8 @@ func _build_world() -> void:
 	env.glow_strength = 0.8
 	env.glow_bloom = 0.08
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.62, 0.78, 0.88)
-	env.fog_density = 0.006
+	env.fog_light_color = Color(0.72, 0.42, 0.31)
+	env.fog_density = 0.009
 	world.environment = env
 	add_child(world)
 
@@ -90,63 +90,151 @@ func _build_world() -> void:
 
 	camera = Camera3D.new()
 	camera.name = "CinematicCamera"
-	camera.position = Vector3(0, 3.0, 9.8)
-	camera.fov = 36.0
+	camera.position = Vector3(0, 4.0, 12.0)
+	camera.fov = 44.0
 	camera.near = 0.05
 	camera.far = 120.0
 	add_child(camera)
-	camera.look_at(Vector3(0, 1.55, 0), Vector3.UP)
+	camera.look_at(Vector3(0, 1.65, -4.0), Vector3.UP)
 	camera.current = true
 
 func _build_landscape() -> void:
-	var ground := MeshInstance3D.new()
-	var ground_mesh := PlaneMesh.new()
-	ground_mesh.size = Vector2(70, 70)
-	ground.mesh = ground_mesh
-	ground.position.y = -0.16
-	ground.material_override = _mat(Color(0.16, 0.39, 0.24), 0.95)
-	add_child(ground)
+	# Open-world city street: asphalt, sidewalks, skyline and traffic.
+	var road := MeshInstance3D.new()
+	var road_mesh := PlaneMesh.new()
+	road_mesh.size = Vector2(12.0, 70.0)
+	road.mesh = road_mesh
+	road.position = Vector3(0, -0.12, -10)
+	road.material_override = _mat(Color(0.075, 0.085, 0.095), 0.92)
+	add_child(road)
 
-	# Layered hills create a distant game-world horizon.
+	var sidewalk_mat := _mat(Color(0.36, 0.36, 0.34), 0.9)
+	for side in [-1.0, 1.0]:
+		var sidewalk := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(2.2, 0.28, 70.0)
+		sidewalk.mesh = sm
+		sidewalk.position = Vector3(side * 7.0, -0.02, -10)
+		sidewalk.material_override = sidewalk_mat
+		add_child(sidewalk)
+		for z in range(-36, 25, 3):
+			_add_box(self, Vector3(side * 5.92, 0.14, float(z)), Vector3(0.12, 0.025, 2.75), Color(0.58, 0.57, 0.52))
+
+	# Lane dividers and crosswalk markings.
+	for z in range(-38, 24, 5):
+		_add_box(self, Vector3(0, -0.025, float(z)), Vector3(0.13, 0.025, 2.2), Color(0.92, 0.78, 0.38))
 	for i in range(7):
-		var hill := _add_sphere(self, Vector3(-12.0 + float(i) * 4.0, 0.2, -9.0 - float(i % 3) * 1.2), Vector3(5.0, 2.2 + float(i % 3) * 0.45, 2.8), Color(0.13 + float(i % 2) * 0.035, 0.34 + float(i % 3) * 0.025, 0.28))
-		hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_add_box(self, Vector3(-1.9 + float(i) * 0.62, -0.02, 3.2), Vector3(0.42, 0.025, 1.5), Color(0.82, 0.83, 0.81))
 
-	# Softly lit stepping-stone path leading toward the mascot.
-	for i in range(6):
-		var stone := _add_sphere(self, Vector3(0.0 + sin(float(i) * 0.7) * 0.28, -0.055, 1.4 + float(i) * 0.82), Vector3(0.48, 0.075, 0.32), Color(0.43, 0.48, 0.45))
-		stone.rotation.y = float(i) * 0.28
+	# Dense mid-rise buildings form a recognizable open-world city canyon.
+	for side in [-1.0, 1.0]:
+		for i in range(7):
+			var z := -8.0 - float(i) * 8.5
+			var h := 7.0 + float((i * 7 + int(side * 3.0)) % 5) * 1.45
+			var w := 3.6 + float(i % 2) * 0.7
+			_add_city_building(Vector3(side * (7.7 + w * 0.5), h * 0.5 - 0.02, z), Vector3(w, h, 5.2), i, side)
+		# Palm trees and streetlights along the sidewalks.
+		for i in range(5):
+			var z := 1.0 - float(i) * 11.0
+			_add_palm(Vector3(side * 5.7, 0, z), 0.82 + float(i % 2) * 0.18)
+			_add_streetlight(Vector3(side * 5.1, 0, z - 4.0))
 
-	# Trees frame the shot while leaving the center readable.
-	_add_tree(Vector3(-4.0, 0, -2.3), 1.35)
-	_add_tree(Vector3(4.2, 0, -2.8), 1.55)
-	_add_tree(Vector3(-5.4, 0, 0.2), 0.92)
-	_add_tree(Vector3(5.4, 0, 0.4), 1.05)
-	_add_tree(Vector3(-2.8, 0, -5.0), 0.78)
-	_add_tree(Vector3(3.0, 0, -5.4), 0.82)
+	# Traffic at different depths adds scale and life to the street.
+	_add_car(Vector3(-2.8, 0.02, -8.0), Color(0.72, 0.12, 0.08), 0.0)
+	_add_car(Vector3(2.9, 0.02, -20.0), Color(0.08, 0.24, 0.62), PI)
+	_add_car(Vector3(-2.7, 0.02, -32.0), Color(0.78, 0.67, 0.28), 0.0)
 
-	# Small flowers and grass tufts add foreground detail.
-	for i in range(28):
-		var x := -5.8 + float((i * 17) % 29) * 0.41
-		var z := -1.8 + float((i * 11) % 13) * 0.34
-		if absf(x) < 1.35 and z > -0.8:
-			continue
-		_add_flower(Vector3(x, 0, z), i)
+	# Foreground road details and distant atmospheric skyline.
+	for i in range(12):
+		var x := -5.2 + float(i % 6) * 2.05
+		var z := -42.0 - float(i / 6) * 5.0
+		_add_box(self, Vector3(x, 0.02, z), Vector3(0.12, 0.04, 1.0), Color(0.72, 0.72, 0.68))
 
-	# Puffy clouds at different depths create atmospheric scale.
-	for data in [
-		[Vector3(-5.0, 4.6, -7.0), 1.25],
-		[Vector3(4.8, 4.9, -8.0), 1.1],
-		[Vector3(-8.0, 3.7, -10.0), 0.8],
-		[Vector3(8.0, 3.8, -11.0), 0.9]
-	]:
-		var cloud := Node3D.new()
-		cloud.position = data[0]
-		cloud.set_meta("base_x", cloud.position.x)
-		add_child(cloud)
-		for j in range(5):
-			_add_sphere(cloud, Vector3((float(j) - 2.0) * 0.48, 0.12 if j % 2 == 0 else 0.0, 0), Vector3(0.72, 0.46 + float(j % 2) * 0.12, 0.48), Color(0.91, 0.96, 1.0))
-		clouds.append(cloud)
+func _add_city_building(at: Vector3, size: Vector3, index: int, side: float) -> void:
+	var building := Node3D.new()
+	building.position = at
+	add_child(building)
+	var palettes: Array[Color] = [Color(0.28,0.32,0.37), Color(0.48,0.42,0.34), Color(0.34,0.39,0.42), Color(0.52,0.49,0.43), Color(0.25,0.30,0.34)]
+	var base: Color = palettes[index % palettes.size()]
+	_add_box(building, Vector3.ZERO, size, base)
+	_add_box(building, Vector3(0, size.y * 0.5 + 0.08, 0), Vector3(size.x + 0.18, 0.16, size.z + 0.18), Color(0.16,0.18,0.20))
+	var cols := 3
+	var rows := int(size.y / 1.35)
+	for row in range(rows):
+		for col in range(cols):
+			var wx := -size.x * 0.32 + float(col) * size.x * 0.32
+			var wy := -size.y * 0.5 + 0.9 + float(row) * 1.25
+			var glass := Color(0.12,0.23,0.31) if (row + col + index) % 4 != 0 else Color(0.88,0.61,0.30)
+			_add_box(building, Vector3(wx, wy, size.z * 0.5 + 0.018), Vector3(0.62,0.78,0.045), glass)
+			_add_box(building, Vector3(wx, wy - 0.46, size.z * 0.5 + 0.045), Vector3(0.68,0.06,0.08), Color(0.19,0.20,0.21))
+	# Roof equipment and a few illuminated signs.
+	_add_box(building, Vector3(0.2, size.y * 0.5 + 0.42, -0.3), Vector3(0.8,0.55,0.9), Color(0.20,0.22,0.24))
+	if index % 2 == 0:
+		_add_box(building, Vector3(0, 1.9, size.z * 0.5 + 0.10), Vector3(1.8,0.42,0.12), Color(0.72,0.20,0.10))
+
+func _add_car(at: Vector3, paint: Color, heading: float) -> void:
+	var car := Node3D.new()
+	car.position = at
+	car.rotation.y = heading
+	add_child(car)
+	var body_mat := _mat(paint, 0.28)
+	var body := _add_box(car, Vector3(0,0.62,0), Vector3(1.9,0.58,3.35), paint)
+	body.material_override = body_mat
+	_add_box(car, Vector3(0,1.02,-0.18), Vector3(1.48,0.62,1.75), Color(0.10,0.16,0.21))
+	_add_box(car, Vector3(0,1.34,0.48), Vector3(1.5,0.08,0.08), Color(0.68,0.78,0.82))
+	for x in [-0.99,0.99]:
+		for z in [-1.05,1.05]:
+			var wheel := MeshInstance3D.new()
+			var wm := CylinderMesh.new()
+			wm.top_radius = 0.34
+			wm.bottom_radius = 0.34
+			wm.height = 0.22
+			wheel.mesh = wm
+			wheel.position = Vector3(x,0.36,z)
+			wheel.rotation.z = PI * 0.5
+			wheel.material_override = _mat(Color(0.025,0.03,0.035),0.85)
+			car.add_child(wheel)
+	for x in [-0.62,0.62]:
+		_add_box(car, Vector3(x,0.69,1.70), Vector3(0.32,0.16,0.05), Color(1.0,0.82,0.48))
+		_add_box(car, Vector3(x,0.69,-1.70), Vector3(0.32,0.16,0.05), Color(0.78,0.06,0.035))
+
+func _add_palm(at: Vector3, scale_value: float) -> void:
+	var palm := Node3D.new()
+	palm.position = at
+	palm.scale = Vector3.ONE * scale_value
+	add_child(palm)
+	var trunk := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.10
+	tm.bottom_radius = 0.19
+	tm.height = 3.4
+	trunk.mesh = tm
+	trunk.position.y = 1.7
+	trunk.material_override = _mat(Color(0.34,0.22,0.13))
+	palm.add_child(trunk)
+	for i in range(7):
+		var angle := TAU * float(i) / 7.0
+		var frond := _add_box(palm, Vector3(cos(angle)*0.82,3.25,sin(angle)*0.82), Vector3(1.8,0.07,0.32), Color(0.12,0.32,0.19))
+		frond.rotation.y = -angle
+		frond.rotation.z = -0.22
+
+func _add_streetlight(at: Vector3) -> void:
+	var pole := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.045
+	pm.bottom_radius = 0.075
+	pm.height = 5.2
+	pole.mesh = pm
+	pole.position = at + Vector3(0,2.6,0)
+	pole.material_override = _mat(Color(0.16,0.17,0.18),0.55)
+	add_child(pole)
+	_add_box(self, at + Vector3(0.1,5.1,-0.55), Vector3(0.14,0.12,1.1), Color(0.18,0.19,0.20))
+	var lamp := OmniLight3D.new()
+	lamp.position = at + Vector3(0.1,4.95,-1.0)
+	lamp.light_color = Color(1.0,0.72,0.42)
+	lamp.light_energy = 0.7
+	lamp.omni_range = 5.0
+	add_child(lamp)
 
 func _add_tree(at: Vector3, size: float) -> void:
 	var tree := Node3D.new()
@@ -296,14 +384,14 @@ func _animate_hero() -> void:
 		right_arm.rotation.z = -0.48 + sin(t * 3.8) * 0.22
 
 func _animate_camera() -> void:
-	var target := Vector3(0, 1.58, 0)
-	var desired := Vector3(sin(clock * 0.22) * 0.34, 3.0 + sin(clock * 0.38) * 0.12, 9.8)
+	var target := Vector3(0, 1.65, -4.0)
+	var desired := Vector3(sin(clock * 0.22) * 0.42, 4.0 + sin(clock * 0.38) * 0.14, 12.0)
 	if clock >= 13.0 and clock < 20.0:
-		desired.z = 9.1
-		desired.y = 3.15
+		desired.z = 11.2
+		desired.y = 4.25
 	elif clock >= 20.0:
 		desired.x += sin(clock * 0.32) * 0.24
-		desired.z = 10.1
+		desired.z = 12.4
 	camera.position = desired
 	camera.look_at(target, Vector3.UP)
 
