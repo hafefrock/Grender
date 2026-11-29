@@ -60,9 +60,9 @@ func _build_stage() -> void:
 	var camera := Camera3D.new()
 	camera.position = Vector3(0.0, 2.35, 7.2)
 	camera.fov = 38.0
-	camera.current = true
-	camera.look_at(Vector3(0.0, 1.45, 0.0), Vector3.UP)
 	add_child(camera)
+	camera.look_at(Vector3(0.0, 1.45, 0.0), Vector3.UP)
+	camera.current = true
 
 func _build_character() -> void:
 	character_root = Node3D.new()
