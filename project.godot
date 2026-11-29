@@ -1,0 +1,26 @@
+; Grender — 3D cartoon video production starter
+; Built with Godot 4.x. This project renders animation, not a playable game.
+
+config_version=5
+
+[application]
+config/name="Grender"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.web="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.42, 0.72, 0.92, 1)
+
+[audio]
+driver/enable_input=false
