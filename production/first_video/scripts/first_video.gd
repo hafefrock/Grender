@@ -110,7 +110,7 @@ func _build_landscape() -> void:
 	# Layered hills create a distant game-world horizon.
 	for i in range(7):
 		var hill := _add_sphere(self, Vector3(-12.0 + float(i) * 4.0, 0.2, -9.0 - float(i % 3) * 1.2), Vector3(5.0, 2.2 + float(i % 3) * 0.45, 2.8), Color(0.13 + float(i % 2) * 0.035, 0.34 + float(i % 3) * 0.025, 0.28))
-		hill.cast_shadow = true
+		hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 	# Softly lit stepping-stone path leading toward the mascot.
 	for i in range(6):
@@ -179,7 +179,8 @@ func _add_flower(at: Vector3, index: int) -> void:
 	stem.position.y = 0.17
 	stem.material_override = _mat(Color(0.10, 0.34, 0.16))
 	flower.add_child(stem)
-	var petal_color := [Color(1.0, 0.35, 0.39), Color(1.0, 0.72, 0.18), Color(0.65, 0.48, 1.0), Color(1.0, 0.83, 0.55)][index % 4]
+	var petal_colors: Array[Color] = [Color(1.0, 0.35, 0.39), Color(1.0, 0.72, 0.18), Color(0.65, 0.48, 1.0), Color(1.0, 0.83, 0.55)]
+	var petal_color: Color = petal_colors[index % 4]
 	for p in range(5):
 		var angle := TAU * float(p) / 5.0
 		_add_sphere(flower, Vector3(cos(angle) * 0.095, 0.36, sin(angle) * 0.095), Vector3(0.12, 0.09, 0.12), petal_color)
