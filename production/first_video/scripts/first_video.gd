@@ -405,11 +405,11 @@ func _animate_camera() -> void:
 	var target := Vector3(0, 1.65, hero.position.z - 4.0)
 	var desired := Vector3(sin(clock * 0.22) * 0.42, 4.0 + sin(clock * 0.38) * 0.14, 12.0 + hero.position.z)
 	if clock >= 13.0 and clock < 20.0:
-		desired.z = 11.2
+		desired.z = 11.2 + hero.position.z
 		desired.y = 4.25
 	elif clock >= 20.0:
 		desired.x += sin(clock * 0.32) * 0.24
-		desired.z = 12.4
+		desired.z = 12.4 + hero.position.z
 	camera.position = desired
 	camera.look_at(target, Vector3.UP)
 
