@@ -1,0 +1,60 @@
+name: Render Grender First 30s Video
+
+on:
+  push:
+    paths:
+      - "production/first_video/**"
+      - ".github/workflows/render-first-video.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg xvfb libgl1-mesa-dri libglu1-mesa
+
+      - name: Download Godot 4.4
+        run: |
+          curl -L --fail --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.4-stable/Godot_v4.4-stable_linux.x86_64.zip \
+            -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4-stable_linux.x86_64
+          echo "/tmp/godot" >> "$GITHUB_PATH"
+
+      - name: Import project resources
+        run: |
+          xvfb-run -a Godot_v4.4-stable_linux.x86_64 --headless --editor --path production/first_video --quit
+
+      - name: Render 30 seconds at 1080p / 30 FPS
+        run: |
+          mkdir -p production/first_video/renders
+          xvfb-run -a Godot_v4.4-stable_linux.x86_64 \
+            --path production/first_video \
+            --write-movie production/first_video/renders/grender-first-30s.avi \
+            --fixed-fps 30 --resolution 1920x1080 --quit-after 900
+
+      - name: Convert AVI to MP4
+        run: |
+          ffmpeg -y -i production/first_video/renders/grender-first-30s.avi \
+            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
+            -movflags +faststart -an production/first_video/renders/grender-first-30s.mp4
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 production/first_video/renders/grender-first-30s.mp4
+
+      - name: Upload rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: grender-first-30s-mp4
+          path: production/first_video/renders/grender-first-30s.mp4
+          if-no-files-found: error
+          retention-days: 30
