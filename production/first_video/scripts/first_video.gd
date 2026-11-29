@@ -13,6 +13,11 @@ var balloon: Node3D
 var camera: Camera3D
 var sun: DirectionalLight3D
 var clouds: Array[Node3D] = []
+var traffic: Array[Node3D] = []
+var left_leg: MeshInstance3D
+var right_leg: MeshInstance3D
+var left_foot: MeshInstance3D
+var right_foot: MeshInstance3D
 
 func _ready() -> void:
 	_build_world()
@@ -27,6 +32,9 @@ func _process(delta: float) -> void:
 	_animate_camera()
 	_animate_balloon()
 	_animate_clouds()
+	_animate_traffic(delta)
+	title_label.position.z = hero.position.z + 0.8
+	subtitle_label.position.z = hero.position.z + 0.95
 	_update_titles()
 
 func _build_world() -> void:
@@ -140,9 +148,9 @@ func _build_landscape() -> void:
 			_add_streetlight(Vector3(side * 5.1, 0, z - 4.0))
 
 	# Traffic at different depths adds scale and life to the street.
-	_add_car(Vector3(-2.8, 0.02, -8.0), Color(0.72, 0.12, 0.08), 0.0)
-	_add_car(Vector3(2.9, 0.02, -20.0), Color(0.08, 0.24, 0.62), PI)
-	_add_car(Vector3(-2.7, 0.02, -32.0), Color(0.78, 0.67, 0.28), 0.0)
+	traffic.append(_add_car(Vector3(-2.8, 0.02, -8.0), Color(0.72, 0.12, 0.08), 0.0))
+	traffic.append(_add_car(Vector3(2.9, 0.02, -20.0), Color(0.08, 0.24, 0.62), PI))
+	traffic.append(_add_car(Vector3(-2.7, 0.02, -32.0), Color(0.78, 0.67, 0.28), 0.0))
 
 	# Foreground road details and distant atmospheric skyline.
 	for i in range(12):
@@ -172,7 +180,7 @@ func _add_city_building(at: Vector3, size: Vector3, index: int, side: float) -> 
 	if index % 2 == 0:
 		_add_box(building, Vector3(0, 1.9, size.z * 0.5 + 0.10), Vector3(1.8,0.42,0.12), Color(0.72,0.20,0.10))
 
-func _add_car(at: Vector3, paint: Color, heading: float) -> void:
+func _add_car(at: Vector3, paint: Color, heading: float) -> Node3D:
 	var car := Node3D.new()
 	car.position = at
 	car.rotation.y = heading
@@ -189,6 +197,7 @@ func _add_car(at: Vector3, paint: Color, heading: float) -> void:
 			wm.top_radius = 0.34
 			wm.bottom_radius = 0.34
 			wm.height = 0.22
+			wheel.name = "Wheel"
 			wheel.mesh = wm
 			wheel.position = Vector3(x,0.36,z)
 			wheel.rotation.z = PI * 0.5
@@ -197,6 +206,8 @@ func _add_car(at: Vector3, paint: Color, heading: float) -> void:
 	for x in [-0.62,0.62]:
 		_add_box(car, Vector3(x,0.69,1.70), Vector3(0.32,0.16,0.05), Color(1.0,0.82,0.48))
 		_add_box(car, Vector3(x,0.69,-1.70), Vector3(0.32,0.16,0.05), Color(0.78,0.06,0.035))
+	car.set_meta("speed", 2.8 if heading == 0.0 else -2.2)
+	return car
 
 func _add_palm(at: Vector3, scale_value: float) -> void:
 	var palm := Node3D.new()
@@ -286,10 +297,10 @@ func _build_hero() -> void:
 	fabric.metallic = 0.12
 
 	# Legs, sneakers, and a tailored dark outfit.
-	_add_capsule(hero, Vector3(-0.22, 0.48, 0), 0.115, 0.72, dark)
-	_add_capsule(hero, Vector3(0.22, 0.48, 0), 0.115, 0.72, dark)
-	_add_sphere(hero, Vector3(-0.23, 0.12, 0.17), Vector3(0.30, 0.14, 0.43), dark)
-	_add_sphere(hero, Vector3(0.23, 0.12, 0.17), Vector3(0.30, 0.14, 0.43), dark)
+	left_leg = _add_capsule(hero, Vector3(-0.22, 0.48, 0), 0.115, 0.72, dark)
+	right_leg = _add_capsule(hero, Vector3(0.22, 0.48, 0), 0.115, 0.72, dark)
+	left_foot = _add_sphere(hero, Vector3(-0.23, 0.12, 0.17), Vector3(0.30, 0.14, 0.43), dark)
+	right_foot = _add_sphere(hero, Vector3(0.23, 0.12, 0.17), Vector3(0.30, 0.14, 0.43), dark)
 	_add_box(hero, Vector3(-0.23, 0.19, 0.37), Vector3(0.27, 0.035, 0.025), Color(0.95, 0.76, 0.28))
 	_add_box(hero, Vector3(0.23, 0.19, 0.37), Vector3(0.27, 0.035, 0.025), Color(0.95, 0.76, 0.28))
 
@@ -370,8 +381,14 @@ func _build_balloon() -> void:
 
 func _animate_hero() -> void:
 	var t := clock
-	hero.position.y = 0.035 + absf(sin(t * 2.4)) * 0.075
+	hero.position.z = -t * 0.9
+	hero.position.y = 0.035 + absf(sin(t * 7.2)) * 0.075
 	hero.position.x = -0.15 + sin(t * 0.42) * 0.13
+	var stride := sin(t * 7.2)
+	left_leg.position.y = 0.48 + maxf(0.0, stride) * 0.10
+	right_leg.position.y = 0.48 + maxf(0.0, -stride) * 0.10
+	left_foot.position = Vector3(-0.23, 0.12 + maxf(0.0, stride) * 0.10, 0.17 + stride * 0.18)
+	right_foot.position = Vector3(0.23, 0.12 + maxf(0.0, -stride) * 0.10, 0.17 - stride * 0.18)
 	hero.rotation.y = sin(t * 0.55) * 0.08
 	left_arm.rotation.z = -0.10 + sin(t * 1.8) * 0.10
 	right_arm.rotation.z = 0.10 - sin(t * 1.8) * 0.10
@@ -384,8 +401,9 @@ func _animate_hero() -> void:
 		right_arm.rotation.z = -0.48 + sin(t * 3.8) * 0.22
 
 func _animate_camera() -> void:
-	var target := Vector3(0, 1.65, -4.0)
-	var desired := Vector3(sin(clock * 0.22) * 0.42, 4.0 + sin(clock * 0.38) * 0.14, 12.0)
+	# Smooth forward tracking shot: the hero stays framed while the city streams past.
+	var target := Vector3(0, 1.65, hero.position.z - 4.0)
+	var desired := Vector3(sin(clock * 0.22) * 0.42, 4.0 + sin(clock * 0.38) * 0.14, 12.0 + hero.position.z)
 	if clock >= 13.0 and clock < 20.0:
 		desired.z = 11.2
 		desired.y = 4.25
@@ -395,9 +413,22 @@ func _animate_camera() -> void:
 	camera.position = desired
 	camera.look_at(target, Vector3.UP)
 
+func _animate_traffic(delta: float) -> void:
+	for car in traffic:
+		var speed: float = car.get_meta("speed")
+		car.position.z += speed * delta
+		if car.position.z > 24.0:
+			car.position.z = -46.0
+		elif car.position.z < -48.0:
+			car.position.z = 22.0
+		for part in car.get_children():
+			if part is MeshInstance3D and part.name == "Wheel":
+				part.rotation.x += delta * 8.0
+
 func _animate_balloon() -> void:
 	balloon.position.y = 1.35 + sin(clock * 1.35) * 0.32
 	balloon.position.x = 2.15 + sin(clock * 0.58) * 0.42
+	balloon.position.z = hero.position.z - 0.4
 	balloon.rotation.z = sin(clock * 1.6) * 0.13
 
 func _animate_clouds() -> void:
