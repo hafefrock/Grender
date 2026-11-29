@@ -1,0 +1,22 @@
+; Grender first 30-second short film project
+config_version=5
+
+[application]
+config/name="Grender - First Short"
+run/main_scene="res://scenes/first_video.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="viewport"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.48, 0.78, 0.96, 1)
+
+[audio]
+driver/enable_input=false
