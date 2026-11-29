@@ -1,0 +1,6 @@
+.godot/
+.import/
+.export/
+renders/
+*.tmp
+*.bak
