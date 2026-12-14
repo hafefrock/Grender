@@ -3,9 +3,6 @@ name: Render video
 on:
   workflow_dispatch:
     inputs:
-      frames:
-        description: "Jumlah frame yang dirender"
-        default: "300"
       fps:
         description: "Frame per detik"
         default: "30"
@@ -40,14 +37,17 @@ jobs:
       - name: Import project
         run: ./godot --headless --import || true
 
+      # Godot menutup dirinya sendiri saat cerita (scripts/story.gd) selesai.
+      # timeout-minutes jadi pengaman kalau ada error dan Godot tidak berhenti.
       - name: Render with Movie Maker
+        timeout-minutes: 180
         run: |
           mkdir -p renders
           xvfb-run -a ./godot --rendering-driver opengl3 \
+            --audio-driver Dummy \
             --write-movie renders/out.avi \
             --fixed-fps ${{ inputs.fps }} \
-            --resolution ${{ inputs.resolution }} \
-            --quit-after ${{ inputs.frames }}
+            --resolution ${{ inputs.resolution }}
 
       - name: Convert to MP4
         run: |
@@ -58,4 +58,3 @@ jobs:
         with:
           name: video
           path: renders/out.mp4
-          
