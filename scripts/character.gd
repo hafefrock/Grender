@@ -1,17 +1,19 @@
 extends Node3D
-## Memuat Frocks.glb (rig Mixamo, tanpa animasi bawaan) dan menggerakkannya lewat kode:
-## berjalan, diam (bernapas dan menoleh), serta melambai.
+## Karakter: memuat Frocks.glb (rig Mixamo, tanpa animasi bawaan), mencari tulangnya,
+## lalu menggabungkan gerakan dari scripts/motions/ (walk, idle, wave).
+## Untuk menambah gerakan baru, buat file di scripts/motions/ dan daftarkan di MOTIONS.
 ## Director mengatur walk_speed (m/s) dan wave.
 ##
-## Arah di ruang skeleton model ini: depan = +X, atas = +Y, samping = Z (kiri = -Z).
 ## Di dunia, karakter menghadap +Z.
+
+const MOTIONS := [
+	preload("res://scripts/motions/walk.gd"),
+	preload("res://scripts/motions/idle.gd"),
+	preload("res://scripts/motions/wave.gd"),
+]
 
 const MODEL_PATH := "res://assets/characters/Frocks.glb"
 const MODEL_SCALE := 1.7  # model asli setinggi 1 m; diperbesar ke tinggi manusia
-
-const FORWARD := Vector3(1.0, 0.0, 0.0)
-const UP := Vector3(0.0, 1.0, 0.0)
-const SIDE := Vector3(0.0, 0.0, 1.0)
 
 var walk_speed := 0.0
 var wave := false
@@ -79,34 +81,21 @@ func _process(delta: float) -> void:
 
 
 func _pose() -> void:
-	var w := _walk
-	var wv := _wave
-	var swing := sin(_phase)
+	var ctx := {"walk": _walk, "wave": _wave, "phase": _phase, "time": _time}
+	var deltas := {}  # kunci tulang -> rotasi gabungan dari semua gerakan
+	var hips := Vector3.ZERO
 
-	# Kaki: paha mengayun depan-belakang, lutut hanya menekuk ke belakang.
-	_turn(_b["lupleg"], Quaternion(SIDE, 0.5 * w * swing))
-	_turn(_b["rupleg"], Quaternion(SIDE, -0.5 * w * swing))
-	_turn(_b["lleg"], Quaternion(SIDE, -w * (0.1 + 0.9 * maxf(0.0, cos(_phase)))))
-	_turn(_b["rleg"], Quaternion(SIDE, -w * (0.1 + 0.9 * maxf(0.0, cos(_phase + PI)))))
+	for motion in MOTIONS:
+		var result: Dictionary = motion.pose(ctx)
+		var bones: Dictionary = result.get("bones", {})
+		for key in bones:
+			deltas[key] = bones[key] * deltas.get(key, Quaternion.IDENTITY)
+		hips += result.get("hips", Vector3.ZERO)
 
-	# Lengan kiri: ayun berlawanan dengan kaki kiri.
-	_turn(_b["larm"], Quaternion(SIDE, -0.4 * w * swing))
-	_turn(_b["lfore"], Quaternion(SIDE, 0.3 * w))
-
-	# Lengan kanan: ayun saat jalan, atau terangkat dan melambai.
-	var r_swing := Quaternion(SIDE, 0.4 * w * swing * (1.0 - wv))
-	var r_raise := Quaternion(FORWARD, -2.4 * wv)
-	_turn(_b["rarm"], r_raise * r_swing)
-	var r_wave := Quaternion(FORWARD, wv * 0.7 * sin(_time * 9.0))
-	var r_bend := Quaternion(SIDE, 0.3 * w * (1.0 - wv))
-	_turn(_b["rfore"], r_wave * r_bend)
-
-	# Badan: naik-turun saat melangkah, sedikit memutar, bernapas, dan menoleh saat diam.
+	for key in deltas:
+		_turn(_b.get(key, -1), deltas[key])
 	if _b["hips"] >= 0:
-		var bob := 0.012 * w * cos(2.0 * _phase)
-		_skel.set_bone_pose_position(_b["hips"], _hips_rest + Vector3(0.0, bob, 0.0))
-	_turn(_b["spine"], Quaternion(UP, 0.1 * w * swing) * Quaternion(SIDE, 0.02 * sin(_time * 1.8)))
-	_turn(_b["head"], Quaternion(UP, 0.35 * (1.0 - w) * sin(_time * 0.7)))
+		_skel.set_bone_pose_position(_b["hips"], _hips_rest + hips)
 
 
 ## Putar tulang sebesar delta_skel (rotasi dalam ruang skeleton) relatif terhadap pose awal.
