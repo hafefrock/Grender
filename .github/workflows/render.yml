@@ -1,0 +1,61 @@
+name: Render video
+
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: "Jumlah frame yang dirender"
+        default: "300"
+      fps:
+        description: "Frame per detik"
+        default: "30"
+      resolution:
+        description: "Resolusi (LebarxTinggi)"
+        default: "1280x720"
+
+env:
+  GODOT_VERSION: "4.3-stable"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 ffmpeg unzip
+
+      - name: Download Godot
+        run: |
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -O godot.zip
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
+          chmod +x godot
+
+      - name: Import project
+        run: ./godot --headless --import || true
+
+      - name: Render with Movie Maker
+        run: |
+          mkdir -p renders
+          xvfb-run -a ./godot --rendering-driver opengl3 \
+            --write-movie renders/out.avi \
+            --fixed-fps ${{ inputs.fps }} \
+            --resolution ${{ inputs.resolution }} \
+            --quit-after ${{ inputs.frames }}
+
+      - name: Convert to MP4
+        run: |
+          ffmpeg -y -i renders/out.avi -c:v libx264 -pix_fmt yuv420p renders/out.mp4
+
+      - name: Upload video
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: renders/out.mp4
+          
