@@ -1,6 +1,7 @@
 extends Node3D
 ## Dunia sementara yang dibangun lewat kode (tanpa aset luar).
 ## Nanti bisa diganti dengan dunia .glb milikmu.
+## Kamera diatur oleh director.gd, bukan di sini.
 
 const POND_POS := Vector3(10.0, 0.02, -8.0)
 const TREE_COUNT := 45
@@ -9,8 +10,6 @@ const FLOWER_COUNT := 80
 const AREA := 45.0
 
 var _rng := RandomNumberGenerator.new()
-var _cam: Camera3D
-var _time := 0.0
 
 
 func _ready() -> void:
@@ -22,15 +21,6 @@ func _ready() -> void:
 	_scatter_trees()
 	_scatter_rocks()
 	_scatter_flowers()
-	_build_camera()
-
-
-func _process(delta: float) -> void:
-	# Kamera mengitari titik tengah dunia pelan-pelan.
-	_time += delta
-	var angle := _time * 0.15
-	_cam.position = Vector3(cos(angle) * 14.0, 5.0, sin(angle) * 14.0)
-	_cam.look_at(Vector3(0.0, 1.5, 0.0))
 
 
 func _build_environment() -> void:
@@ -168,13 +158,6 @@ func _scatter_flowers() -> void:
 		placed += 1
 
 
-func _build_camera() -> void:
-	_cam = Camera3D.new()
-	_cam.fov = 60.0
-	add_child(_cam)
-	_cam.current = true
-
-
 ## Area yang boleh diisi benda: bukan tengah dunia, jalan setapak, atau kolam.
 func _is_free(x: float, z: float) -> bool:
 	if Vector2(x, z).length() < 6.0:
@@ -193,7 +176,9 @@ func _mat(color: Color, roughness := 0.9) -> StandardMaterial3D:
 	return m
 
 
-func _add_mesh(mesh: Mesh, mat: Material, pos: Vector3, parent: Node = self) -> MeshInstance3D:
+func _add_mesh(mesh: Mesh, mat: Material, pos: Vector3, parent: Node = null) -> MeshInstance3D:
+	if parent == null:
+		parent = self
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat
