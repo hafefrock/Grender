@@ -36,7 +36,7 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.8
+	env.ambient_light_energy = 0.4
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.75, 0.85, 0.95)
@@ -48,7 +48,7 @@ func _build_environment() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50.0, -35.0, 0.0)
-	sun.light_energy = 1.2
+	sun.light_energy = 0.7
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
 	add_child(sun)
@@ -57,13 +57,13 @@ func _build_environment() -> void:
 func _build_ground() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(160.0, 160.0)
-	_add_mesh(plane, _mat(Color(0.3, 0.6, 0.25)), Vector3.ZERO)
+	_add_mesh(plane, _mat(Color(0.16, 0.34, 0.12)), Vector3.ZERO)
 
 
 func _build_path() -> void:
 	var box := BoxMesh.new()
 	box.size = Vector3(3.0, 0.05, 90.0)
-	_add_mesh(box, _mat(Color(0.72, 0.6, 0.42)), Vector3(0.0, 0.025, 0.0))
+	_add_mesh(box, _mat(Color(0.5, 0.4, 0.28)), Vector3(0.0, 0.025, 0.0))
 
 
 func _build_pond() -> void:
@@ -78,9 +78,9 @@ func _build_pond() -> void:
 func _scatter_trees() -> void:
 	var trunk_mat := _mat(Color(0.4, 0.27, 0.15))
 	var leaf_mats: Array[StandardMaterial3D] = [
-		_mat(Color(0.18, 0.5, 0.2)),
-		_mat(Color(0.22, 0.58, 0.25)),
-		_mat(Color(0.15, 0.42, 0.22)),
+		_mat(Color(0.1, 0.36, 0.14)),
+		_mat(Color(0.14, 0.42, 0.17)),
+		_mat(Color(0.09, 0.3, 0.16)),
 	]
 
 	var trunk := CylinderMesh.new()
